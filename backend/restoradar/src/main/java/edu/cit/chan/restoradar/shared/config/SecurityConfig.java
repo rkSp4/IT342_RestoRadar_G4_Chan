@@ -1,6 +1,8 @@
 package edu.cit.chan.restoradar.shared.config;
 
 import edu.cit.chan.restoradar.shared.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -54,10 +56,23 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers("/api/v1/restaurants/**").permitAll()
                 .requestMatchers("/oauth2/**", "/login/oauth2/**", "/login").permitAll()
-                .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/restaurants/**").permitAll()
                 .requestMatchers("/api/v1/auth/oauth/**").permitAll()
+                .requestMatchers("/uploads/**").permitAll()
                 .anyRequest().authenticated()
             )
+            .exceptionHandling(customizer -> customizer
+            .authenticationEntryPoint((request, response, authException) -> {
+                if (request.getRequestURI().startsWith("/api/")) {
+                    // Send 401 for API requests instead of redirecting to OAuth
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.getWriter().write("{\"error\": \"Unauthorized\"}");
+                } else {
+                    // Let normal web requests redirect to login
+                    response.sendRedirect("/oauth2/authorization/google"); 
+                }
+            })
+        )
             .oauth2Login(oauth2 -> oauth2
                 .successHandler(oAuth2AuthenticationSuccessHandler)
                 .failureHandler((request, response, exception) -> {

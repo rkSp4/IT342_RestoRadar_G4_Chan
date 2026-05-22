@@ -2,7 +2,7 @@ export interface Restaurant {
   id: string;
   name: string;
   cuisine: string;
-  priceRange: "$" | "$$" | "$$$" | "$$$$";
+  priceRange: "₱" | "₱₱" | "₱₱₱" | "₱₱₱₱";
   rating: number;
   reviewCount: number;
   address: string;

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 
 @Repository
 public interface ReviewRepository extends JpaRepository<ReviewEntity, UUID> {
@@ -30,4 +31,6 @@ public interface ReviewRepository extends JpaRepository<ReviewEntity, UUID> {
     int countByRestaurantId(@Param("restaurantId") UUID restaurantId);
 
     int countByUserId(UUID userId);
+
+    List<ReviewEntity> findByRestaurantId(UUID restaurantId);
 }

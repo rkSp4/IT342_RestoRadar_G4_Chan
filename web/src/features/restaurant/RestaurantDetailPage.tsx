@@ -75,7 +75,7 @@ export function RestaurantDetailPage() {
       {/* Header Image */}
       <div className="relative h-64 md:h-96">
         <ImageWithFallback
-          src={restaurant.photos ?? ""}
+          src={restaurant.photos ?? "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&h=800&fit=crop"}
           alt={restaurant.name}
           className="w-full h-full object-cover"
         />
@@ -88,14 +88,19 @@ export function RestaurantDetailPage() {
         </div>
         <div className="absolute top-4 right-4 flex gap-2">
           <Button
-            variant="secondary"
-            size="icon"
-            className="rounded-full"
-            onClick={() => onToggleFavorite(restaurant.id)}
+          variant="secondary"
+          size="icon"
+          className="rounded-full relative z-10"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            console.log("Detail heart clicked!", restaurant.id);
+            onToggleFavorite(restaurant.id);
+          }}
           >
             <Heart
               size={20}
-              className={isFavorite ? "text-red-500 fill-red-500" : ""}
+              className={`pointer-events-none ${isFavorite ? "text-red-500 fill-red-500" : ""}`}
             />
           </Button>
           <Button variant="secondary" size="icon" className="rounded-full">

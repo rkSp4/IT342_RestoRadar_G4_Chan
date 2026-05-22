@@ -1,29 +1,47 @@
 import { useState, useEffect } from "react";
-import { User, Mail, Heart, MessageSquare, Settings, Shield, LogOut } from "lucide-react";
+import { User, Mail, MessageSquare, Settings, Shield, LogOut, X, Camera } from "lucide-react";
 import { Button } from "../../shared/components/ui/button";
 import { StarRating } from "../review/StarRating";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import { userService, UserProfile, reviewService, Review } from "../../shared/services/services";
+import { toast } from "sonner";
 
 export function ProfilePage() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // --- Edit Profile State ---
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editImage, setEditImage] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
   useEffect(() => {
-    if (!isAuthenticated || !user) { setLoading(false); return; }
+    if (!isAuthenticated || !user) { 
+      setLoading(false); 
+      return; 
+    }
+    
+    setLoading(true);
     Promise.all([
-      userService.getProfile(user.id),
-      reviewService.getByUser(user.id),
+      userService.getProfile(user.id).catch(err => {
+        console.error("Failed to load user profile stats:", err);
+        return null; 
+      }),
+      reviewService.getByUser(user.id).catch(err => {
+        console.error("Failed to load user reviews:", err);
+        return { reviews: [] }; 
+      }),
     ])
       .then(([profileData, reviewData]) => {
-        setProfile(profileData);
-        setReviews(reviewData.reviews);
+        if (profileData) setProfile(profileData);
+        if (reviewData?.reviews) setReviews(reviewData.reviews);
       })
-      .catch(() => {})
       .finally(() => setLoading(false));
   }, [isAuthenticated, user]);
 
@@ -54,20 +72,63 @@ export function ProfilePage() {
     navigate("/login", { replace: true });
   };
 
+  // --- Edit Profile Handlers ---
+  const handleOpenEdit = () => {
+    setEditName(profile?.fullName ?? user.fullName);
+    setEditImage(profile?.profileImage ?? "");
+    setIsEditing(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) {
+      toast.error("Name cannot be empty");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const updatedProfile = await userService.updateProfile(user.id, {
+        fullName: editName,
+        profileImage: editImage, // Sends the image URL to the backend
+      });
+      setProfile(updatedProfile);
+      setIsEditing(false);
+      toast.success("Profile updated successfully!");
+    } catch (error) {
+      console.error("Update failed:", error);
+      toast.error("Failed to update profile. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const displayName = profile?.fullName ?? user.fullName;
   const memberSince = profile?.joinDate
     ? new Date(profile.joinDate).toLocaleDateString("en-US", { month: "long", year: "numeric" })
     : "—";
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20 md:pb-6">
+    <div className="min-h-screen bg-gray-50 pb-20 md:pb-6 relative">
       <div className="max-w-4xl mx-auto px-4 md:px-6 py-6">
+        
         {/* Profile Header */}
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
-            <div className="w-24 h-24 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center text-3xl font-bold border-4 border-orange-100 flex-shrink-0">
-              {displayName.charAt(0).toUpperCase()}
-            </div>
+            
+            {/* Avatar Display - Now supports images */}
+            {profile?.profileImage ? (
+              <img 
+                src={profile.profileImage} 
+                alt={displayName} 
+                className="w-24 h-24 rounded-full object-cover border-4 border-orange-100 flex-shrink-0"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center text-3xl font-bold border-4 border-orange-100 flex-shrink-0">
+                {displayName ? displayName.charAt(0).toUpperCase() : "U"}
+              </div>
+            )}
+
             <div className="flex-1 text-center md:text-left">
               <h1 className="text-2xl font-bold mb-2">{displayName}</h1>
               <div className="flex items-center justify-center md:justify-start gap-2 text-gray-600 mb-4">
@@ -90,7 +151,7 @@ export function ProfilePage() {
               </div>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline">
+              <Button variant="outline" onClick={handleOpenEdit}>
                 <Settings size={16} className="mr-2" />
                 Edit Profile
               </Button>
@@ -131,7 +192,7 @@ export function ProfilePage() {
           </div>
         </div>
 
-        {/* Recent Reviews */}
+        {/* Recent Reviews (Unchanged) */}
         <div className="bg-white rounded-lg shadow-md p-6">
           <h2 className="text-xl font-bold mb-6">Your Recent Reviews</h2>
           {loading && (
@@ -170,6 +231,76 @@ export function ProfilePage() {
           )}
         </div>
       </div>
+
+      {/* --- Edit Profile Modal --- */}
+      {isEditing && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+            <div className="flex justify-between items-center p-4 border-b">
+              <h2 className="text-lg font-bold">Edit Profile</h2>
+              <button onClick={() => setIsEditing(false)} className="text-gray-500 hover:text-gray-700">
+                <X size={20} />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSaveProfile} className="p-6 space-y-4">
+              {/* Profile Image Input */}
+              <div>
+                <label className="block text-sm font-semibold mb-2">Profile Image URL</label>
+                <div className="flex gap-2">
+                  <div className="relative w-12 h-12 flex-shrink-0 bg-gray-100 rounded-full overflow-hidden border">
+                    {editImage ? (
+                      <img src={editImage} alt="Preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <Camera className="absolute inset-0 m-auto text-gray-400" size={20} />
+                    )}
+                  </div>
+                  <input
+                    type="url"
+                    value={editImage}
+                    onChange={(e) => setEditImage(e.target.value)}
+                    placeholder="https://example.com/your-photo.jpg"
+                    className="flex-1 border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+              </div>
+
+              {/* Name Input */}
+              <div>
+                <label className="block text-sm font-semibold mb-2">Display Name</label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full border rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  required
+                />
+              </div>
+
+              {/* Email Input (Locked) */}
+              <div>
+                <label className="block text-sm font-semibold mb-2 text-gray-500">Email Address (Read-only)</label>
+                <input
+                  type="email"
+                  value={user.email}
+                  disabled
+                  className="w-full border rounded-md px-3 py-2 bg-gray-100 text-gray-500 cursor-not-allowed"
+                />
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-4">
+                <Button type="button" variant="outline" className="flex-1" onClick={() => setIsEditing(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" className="flex-1" disabled={isSaving}>
+                  {isSaving ? "Saving..." : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { useState, useEffect, cloneElement } from "react";
-import { Outlet, useOutletContext, useMatches, Navigate } from "react-router";
+import { useState, useEffect } from "react";
+import { Outlet, useOutletContext, Navigate } from "react-router";
 import { Sidebar } from "./shared/components/Sidebar";
 import { MobileBottomNav } from "./shared/components/MobileBottomNav";
 import { MobileHeader } from "./shared/components/MobileHeader";
@@ -7,6 +7,9 @@ import { WelcomeDialog } from "./features/restaurant/WelcomeDialog";
 import { ViewModeIndicator } from "./features/restaurant/ViewModeIndicator";
 import { Toaster } from "./shared/components/ui/sonner";
 import { useAuth } from "./features/auth/AuthContext";
+
+// ADDED: Import the favorite service
+import { favoriteService } from "./shared/services/services";
 
 interface RootContextType {
   favorites: string[];
@@ -18,17 +21,37 @@ export function Root() {
   
   const [favorites, setFavorites] = useState<string[]>(() => {
     const saved = localStorage.getItem("favorites");
-    return saved ? JSON.parse(saved) : ["2", "5"];
+    // Removed the hardcoded ["2", "5"] fallback since the backend uses UUIDs
+    return saved ? JSON.parse(saved) : [];
   });
 
   useEffect(() => {
     localStorage.setItem("favorites", JSON.stringify(favorites));
   }, [favorites]);
 
-  const handleToggleFavorite = (id: string) => {
+  // UPDATED: Now asynchronously sends the request to the backend
+  const handleToggleFavorite = async (id: string) => {
+    const isCurrentlyFavorite = favorites.includes(id);
+
+    // 1. Optimistically update the UI instantly
     setFavorites((prev) =>
-      prev.includes(id) ? prev.filter((fav) => fav !== id) : [...prev, id]
+      isCurrentlyFavorite ? prev.filter((fav) => fav !== id) : [...prev, id]
     );
+
+    // 2. Send the actual request to Spring Boot
+    try {
+      if (isCurrentlyFavorite) {
+        await favoriteService.remove(id);
+      } else {
+        await favoriteService.add(id);
+      }
+    } catch (error) {
+      console.error("Failed to update favorite status", error);
+      // 3. Revert the UI state if the backend request fails
+      setFavorites((prev) =>
+        isCurrentlyFavorite ? [...prev, id] : prev.filter((fav) => fav !== id)
+      );
+    }
   };
 
   const context: RootContextType = {

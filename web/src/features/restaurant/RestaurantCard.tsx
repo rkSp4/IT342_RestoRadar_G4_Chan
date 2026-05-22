@@ -20,13 +20,15 @@ export function RestaurantCard({
       <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
         <div className="relative h-48">
           <ImageWithFallback
-            src={restaurant.photos ?? ""}
+            src={restaurant.photos ?? "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&h=500&fit=crop"}
             alt={restaurant.name}
             className="w-full h-full object-cover"
           />
           <button
             onClick={(e) => {
               e.preventDefault();
+              e.stopPropagation();
+              console.log("Heart clicked!", restaurant.id);
               onToggleFavorite?.(restaurant.id);
             }}
             className="absolute top-3 right-3 bg-white p-2 rounded-full shadow-md hover:bg-gray-50 transition-colors"
