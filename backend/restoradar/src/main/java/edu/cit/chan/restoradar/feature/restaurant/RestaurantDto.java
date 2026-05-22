@@ -30,7 +30,7 @@ public class RestaurantDto {
         private String operatingHours;
         private String cuisineType;
 
-        @Pattern(regexp = "^P{1,3}$", message = "Price range must be P, PP, or PPP")
+        @Pattern(regexp = "^[P₱]{1,4}$", message = "Price range must be P, PP, PPP, or ₱ equivalents")
         private String priceRange;
 
         private java.util.List<String> photos;
@@ -46,6 +46,8 @@ public class RestaurantDto {
         private Double averageRating;
         private Integer reviewCount;
         private Double distance;
+        private Double latitude;
+        private Double longitude;
         private java.util.List<String> photos;
     }
 

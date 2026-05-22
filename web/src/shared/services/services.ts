@@ -110,7 +110,16 @@ export const userService = {
   deleteAccount: async (userId: string): Promise<void> => {
     await api.delete(`/users/${userId}`);
   },
-};
+
+  uploadProfileWithFile: async (userId: string, formData: FormData) => {
+    const response = await axios.post(`/api/v1/users/${userId}/upload-profile`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+}
 
 // ── Admin ─────────────────────────────────────────────────────────────────────
 

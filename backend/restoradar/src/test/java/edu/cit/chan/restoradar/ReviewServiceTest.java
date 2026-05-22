@@ -5,6 +5,7 @@ import edu.cit.chan.restoradar.feature.review.ReviewEntity;
 import edu.cit.chan.restoradar.feature.review.ReviewRepository;
 import edu.cit.chan.restoradar.feature.restaurant.RestaurantEntity;
 import edu.cit.chan.restoradar.feature.restaurant.RestaurantRepository;
+import edu.cit.chan.restoradar.feature.user.UserRepository; // Added
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,6 +27,7 @@ class ReviewServiceTest {
 
     @Mock private ReviewRepository reviewRepository;
     @Mock private RestaurantRepository restaurantRepository;
+    @Mock private UserRepository userRepository; // Added mock
     @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
@@ -42,11 +45,13 @@ class ReviewServiceTest {
         RestaurantEntity restaurant = new RestaurantEntity();
         restaurant.setId(restaurantId);
 
-        when(restaurantRepository.findById(restaurantId))
-            .thenReturn(Optional.of(restaurant));
+        when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
         when(reviewRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        ReviewEntity result = reviewService.submitReview(restaurantId, 4, "Great food!");
+        // Define missing variables
+        int rating = 4;
+        String comment = "Great food!";
+        ReviewEntity result = reviewService.submitReview(restaurantId, rating, comment, "test@user.com");
 
         assertNotNull(result);
         assertEquals(4, result.getRating());
@@ -59,11 +64,13 @@ class ReviewServiceTest {
         RestaurantEntity restaurant = new RestaurantEntity();
         restaurant.setId(restaurantId);
 
-        when(restaurantRepository.findById(restaurantId))
-            .thenReturn(Optional.of(restaurant));
+        when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
         when(reviewRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        ReviewEntity result = reviewService.submitReview(restaurantId, 1, "Very bad.");
+        // Define missing variables
+        int rating = 1;
+        String comment = "Bad food!";
+        ReviewEntity result = reviewService.submitReview(restaurantId, rating, comment, "test@user.com");
 
         assertNotNull(result);
         assertEquals(1, result.getRating());
@@ -74,11 +81,13 @@ class ReviewServiceTest {
         RestaurantEntity restaurant = new RestaurantEntity();
         restaurant.setId(restaurantId);
 
-        when(restaurantRepository.findById(restaurantId))
-            .thenReturn(Optional.of(restaurant));
+        when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
         when(reviewRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        ReviewEntity result = reviewService.submitReview(restaurantId, 5, "Perfect!");
+        // Define missing variables
+        int rating = 5;
+        String comment = "Excellent!";
+        ReviewEntity result = reviewService.submitReview(restaurantId, rating, comment, "test@user.com");
 
         assertNotNull(result);
         assertEquals(5, result.getRating());
@@ -89,11 +98,13 @@ class ReviewServiceTest {
         RestaurantEntity restaurant = new RestaurantEntity();
         restaurant.setId(restaurantId);
 
-        when(restaurantRepository.findById(restaurantId))
-            .thenReturn(Optional.of(restaurant));
+        when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
         when(reviewRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        reviewService.submitReview(restaurantId, 3, "Decent place.");
+        int rating = 5;
+        String comment = "Great service!";
+
+        reviewService.submitReview(restaurantId, rating, comment, "test@user.com");
 
         verify(eventPublisher, times(1)).publishEvent(any());
     }

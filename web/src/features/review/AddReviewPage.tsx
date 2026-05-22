@@ -12,14 +12,41 @@ export function AddReviewPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+  
+  // ADDED: Loading state
+  const [loading, setLoading] = useState(true); 
+  
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
-    restaurantService.getById(id).then(setRestaurant).catch(() => {});
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    
+    // Set loading to true before fetching
+    setLoading(true); 
+    restaurantService.getById(id)
+      .then(setRestaurant)
+      .catch(() => {
+        toast.error("Could not load restaurant details.");
+      })
+      .finally(() => {
+        // ALWAYS set loading to false when done, success or fail
+        setLoading(false); 
+      });
   }, [id]);
+
+  // ADDED: Show a loading screen while fetching
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-lg font-semibold text-gray-500 animate-pulse">Loading restaurant...</div>
+      </div>
+    );
+  }
 
   if (!restaurant) {
     return (

@@ -212,4 +212,4 @@ export const cuisineCategories = [
   "Vegetarian"
 ];
 
-export const priceRanges = ["$", "$$", "$$$", "$$$$"];
+export const priceRanges = ["₱", "₱₱", "₱₱₱", "₱₱₱₱"];

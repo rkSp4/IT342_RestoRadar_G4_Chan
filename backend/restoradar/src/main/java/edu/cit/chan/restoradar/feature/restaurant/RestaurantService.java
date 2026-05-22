@@ -130,6 +130,8 @@ public class RestaurantService {
                 .priceRange(r.getPriceRange())
                 .averageRating(r.getAverageRating())
                 .reviewCount(r.getReviewCount())
+                .latitude(r.getLatitude())   // Added latitude for map markers
+                .longitude(r.getLongitude()) // Added longitude for map markers
                 .photos(r.getPhotos())
                 .build();
     }
